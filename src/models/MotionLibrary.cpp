@@ -45,10 +45,31 @@ QDateTime lerData(const QJsonObject &obj, const QString &key)
 
 } // namespace
 
+QString pastaPadraoDoMotion(const QString &home)
+{
+#if defined(Q_OS_MACOS)
+    const QString base = QDir(home).filePath(QStringLiteral("Library/Application Support/Nardoto Studio"));
+#elif defined(Q_OS_WIN)
+    const QString appData = qEnvironmentVariable("APPDATA");
+    const QString base = QDir(appData.isEmpty() ? QDir(home).filePath(QStringLiteral("AppData/Roaming")) : appData)
+                             .filePath(QStringLiteral("Nardoto Studio"));
+#else
+    const QString xdg = qEnvironmentVariable("XDG_CONFIG_HOME");
+    const QString base = QDir(xdg.isEmpty() ? QDir(home).filePath(QStringLiteral(".config")) : xdg)
+                             .filePath(QStringLiteral("Nardoto Studio"));
+#endif
+    const QString nova = QDir(base).filePath(QStringLiteral("nardoto-editor/motion"));
+    const QString antiga = QDir(home).filePath(QStringLiteral("nardoto-editor/motion"));
+    // O Studio novo grava no userData; o antigo ainda grava na home. Se só a antiga existe, fica nela.
+    if (!QDir(nova).exists() && QDir(antiga).exists())
+        return antiga;
+    return nova;
+}
+
 MotionLibrary::MotionLibrary(const QString &motionDir, QObject *parent)
     : QAbstractListModel(parent)
     , m_motionDir(motionDir.isEmpty()
-                      ? QDir(QDir::homePath()).filePath(QStringLiteral("nardoto-editor/motion"))
+                      ? pastaPadraoDoMotion(QDir::homePath())
                       : motionDir)
 {
     // As duas raízes globais existem desde o começo: sem elas o vigia não teria onde se

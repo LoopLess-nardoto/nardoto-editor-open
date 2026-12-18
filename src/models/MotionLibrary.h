@@ -9,6 +9,12 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+// Pasta global da galeria Motion: <userData do Nardoto Studio>/nardoto-editor/motion
+// (no macOS ~/Library/Application Support/Nardoto Studio/nardoto-editor/motion).
+// Para não quebrar um Studio antigo, que ainda grava em <home>/nardoto-editor/motion:
+// se a pasta nova não existe e a antiga existe, fica na antiga.
+QString pastaPadraoDoMotion(const QString &home);
+
 // Galeria da aba Motion: clipes de motion graphics que o Nardoto Studio gera em disco.
 //
 // Contrato de disco (compartilhado com o Studio, que escreve os arquivos):
@@ -43,8 +49,8 @@ public:
         PedidoPendenteRole,
     };
 
-    // `motionDir` é a pasta que contém modelos/ e meus/. Vazio usa
-    // ~/nardoto-editor/motion (o caminho do contrato); os testes passam uma pasta temporária.
+    // `motionDir` é a pasta que contém modelos/ e meus/. Vazio usa pastaPadraoDoMotion()
+    // (o caminho do contrato); os testes passam uma pasta temporária.
     explicit MotionLibrary(const QString &motionDir = {}, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
