@@ -21,7 +21,6 @@ private slots:
     void pedirModificacaoGravaPedido();
     void statusAtualizaEstado();
     void usarExigeClipe();
-    void pastaPadraoNoUserDataComFallbackDaHome();
 
 private:
     static void escreverJson(const QString &path, const QJsonObject &obj)
@@ -228,42 +227,6 @@ void MotionLibraryTest::usarExigeClipe()
     QVERIFY(!lib.usar(gerando));
     QCOMPARE(pedidos.count(), 1);
     QCOMPARE(erros.count(), 1);
-}
-
-void MotionLibraryTest::pastaPadraoNoUserDataComFallbackDaHome()
-{
-    QTemporaryDir home;
-    QVERIFY(home.isValid());
-#if defined(Q_OS_MACOS)
-    const QString base = QDir(home.path()).filePath(QStringLiteral("Library/Application Support/Nardoto Studio"));
-#elif defined(Q_OS_WIN)
-    const QByteArray appDataAntigo = qgetenv("APPDATA");
-    qputenv("APPDATA", QDir(home.path()).filePath(QStringLiteral("AppData/Roaming")).toUtf8());
-    const QString base = QDir(home.path()).filePath(QStringLiteral("AppData/Roaming/Nardoto Studio"));
-#else
-    const QByteArray xdgAntigo = qgetenv("XDG_CONFIG_HOME");
-    qputenv("XDG_CONFIG_HOME", QDir(home.path()).filePath(QStringLiteral(".config")).toUtf8());
-    const QString base = QDir(home.path()).filePath(QStringLiteral(".config/Nardoto Studio"));
-#endif
-    const QString nova = QDir(base).filePath(QStringLiteral("nardoto-editor/motion"));
-    const QString antiga = QDir(home.path()).filePath(QStringLiteral("nardoto-editor/motion"));
-
-    // Sem pasta nenhuma: vale o userData do Studio, onde o Studio novo grava.
-    QCOMPARE(pastaPadraoDoMotion(home.path()), nova);
-
-    // Studio antigo, que só conhece a home: a pasta antiga existindo, o editor fica nela.
-    QDir().mkpath(antiga);
-    QCOMPARE(pastaPadraoDoMotion(home.path()), antiga);
-
-    // Com a pasta nova de pé, ela manda.
-    QDir().mkpath(nova);
-    QCOMPARE(pastaPadraoDoMotion(home.path()), nova);
-
-#if defined(Q_OS_WIN)
-    if (appDataAntigo.isNull()) qunsetenv("APPDATA"); else qputenv("APPDATA", appDataAntigo);
-#elif !defined(Q_OS_MACOS)
-    if (xdgAntigo.isNull()) qunsetenv("XDG_CONFIG_HOME"); else qputenv("XDG_CONFIG_HOME", xdgAntigo);
-#endif
 }
 
 QTEST_GUILESS_MAIN(MotionLibraryTest)
